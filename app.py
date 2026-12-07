@@ -17,25 +17,6 @@ from google.genai import types
 
 st.set_page_config(page_title="Startup Idea Advisor", layout="centered")
 
-"""Startup Idea Advisor.
-
-A Streamlit app that lets a user discuss a business idea with Gemini over
-several turns, optionally fact-check or scan the last answer, and export the
-conversation. Uses the Gemini Developer API when GEMINI_API_KEY is set,
-otherwise Vertex AI. Hosted on Streamlit Community Cloud.
-"""
-
-import json
-import os
-import re
-import uuid
-
-import streamlit as st
-from google import genai
-from google.genai import types
-
-st.set_page_config(page_title="Startup Idea Advisor", layout="centered")
-
 MODELS = [m.strip() for m in os.environ.get("GEMINI_MODELS", "gemini-3.5-flash-lite").split(",") if m.strip()]
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
 MAX_PROMPT_CHARS = 4000

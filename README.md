@@ -1,84 +1,90 @@
-# 🚀 Ideathon AI Innovation Hub
+# Startup Idea Advisor
 
-[![Cloud Run Deployment](https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-blue?logo=googlecloud&logoColor=white)](https://ideathon-ai-app-346455634981.us-central1.run.app)
-[![Streamlit App](https://img.shields.io/badge/Frontend-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
-[![Gemini API](https://img.shields.io/badge/AI%20Engine-Vertex%20AI%20%2F%20Gemini-4285F4?logo=google&logoColor=white)](https://cloud.google.com/vertex-ai)
-[![Firebase & Firestore](https://img.shields.io/badge/Backend-Firebase%20%2F%20Firestore-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
+A Streamlit web app for developing a business idea with Gemini over several turns: explore strategy, analyse risks and draft a product roadmap. It runs on Google Cloud Run and calls Gemini through Vertex AI.
 
-An enterprise-grade, serverless AI application designed for rapid business ideation, strategic risk assessment, and roadmap planning. Built with **Streamlit**, **Google Cloud Run**, **Firebase**, **Google Cloud Secret Manager**, and powered by multi-turn **Gemini models** via Vertex AI.
+Live demo: LIVE_URL_AFTER_DEPLOY
 
----
-## 📸 Application Preview
+![Application screenshot](app-screenshot.png)
 
-![Ideathon AI Innovation Hub Preview](app-screenshot.png)
+## What it does
 
----
+- Multi-turn chat: each reply is generated from the full conversation so far, so follow-up questions work.
+- Model choice: `gemini-2.5-flash` (faster) or `gemini-2.5-pro` (better on complex reasoning).
+- Prompt templates for growth strategy, risk assessment and product roadmap.
+- Optional masking of email addresses and phone numbers before a message is sent (regex-based).
+- On-demand checks of the last answer: a fact-check and a personal-data scan, both performed by Gemini.
+- Download of the conversation as a `.txt` file.
+- Optional saving of conversations to Cloud Firestore, keyed by a random session ID.
 
-## 🏗️ Architecture & Technical Stack
-[ Streamlit UI (Cloud Run) ]
-│
+## Architecture
 
-├──► Google GenAI SDK (Vertex AI)
+```
+Browser --> Streamlit app (Docker container on Cloud Run)
+                |-- google-genai SDK --> Vertex AI (Gemini 2.5 Flash / Pro)
+                '-- firebase-admin   --> Cloud Firestore (only if SAVE_HISTORY=true)
+```
 
-|──► Gemini 2.5 Flash / Pro
+Credentials come from the Cloud Run service account (Application Default Credentials). No API key is stored in the code.
 
-├──► Firebase Admin Auth & Firestore 
+## Project structure
 
-─► User Session & Data Isolation
+| File | Purpose |
+|---|---|
+| `app.py` | Streamlit application |
+| `requirements.txt` | Python dependencies |
+| `Dockerfile` | Container image used by Cloud Run |
 
-└──► Google Cloud Secret Manager 
+## Run locally
 
-────► Secure Config Management                                                                                                                                                                                                            
+Requirements: Python 3.10+, the Google Cloud SDK, and a Google Cloud project with the Vertex AI API enabled.
 
-* **Frontend & Presentation:** Streamlit (Python containerized via Docker)
-* **AI & Machine Learning Engine:** Google GenAI SDK targeting Vertex AI (`gemini-2.5-flash` & `gemini-2.5-pro`)
-* **Backend & Persistence:** Firebase Admin SDK & Cloud Firestore (User-isolated document storage)
-* **Security & Configuration:** Google Cloud Secret Manager
-* **Infrastructure & Compute:** Serverless Google Cloud Run (`us-central1`)
-
----
-
-## ✨ Key Features
-
-1. **Multi-Turn Gemini Integration:** Leverages cutting-edge Google Gemini models for deep, context-aware business reasoning, strategy formulation, and dynamic follow-ups.
-2. **Dual-Model Selection:** Switch seamlessly between **Gemini 2.5 Flash** (optimized for ultra-low latency response times) and **Gemini 2.5 Pro** (optimized for complex logical reasoning and comprehensive analysis).
-3. **Enterprise Security & Isolation:** Integrated with Firebase Auth foundations and server-side Firestore document isolation to store structured prompt-response histories securely.
-4. **Secret Manager Pattern:** Implements secure secret fetching pipelines compliant with enterprise-grade GCP standards.
-5. **Productivity Tooling:** One-click business prompt templates (*Growth Strategy*, *Risk Assessment*, *Product Roadmap*) and structured report exporting (`.txt`).
-6. **Real-Time Fact-Checking & Credibility:** Scans generated outputs to detect unsupported claims and ensure reliability.
-7. **Intelligent PII Redaction:** Automatically safeguards and masks sensitive user information before processing.
-8. **Dynamic Report Exporting:** Generates structured exportable session summaries (.txt) for immediate review.
-9. **Secret Manager Configuration:** Secures environment keys and credentials via Google Cloud Secret Manager.
-10. **Scalable Cloud Run Deployment:** Fully containerized using Docker on Google Cloud Run for reliable, zero-maintenance auto-scaling.
-
----
-
-## 🚀 Live Demo & Access
-
-Experience the live deployed production application:
-👉 **[Launch Ideathon AI Innovation Hub](https://ideathon-ai-app-346455634981.us-central1.run.app)**
-
----
-
-## 🛠️ Local Development & Deployment
-
-### Prerequisites
-* Python 3.9+
-* Google Cloud SDK (`gcloud`) authenticated to your GCP Project.
-
-### 1. Clone the Repository
 ```bash
-git clone [https://github.com/DudalaShrujana/ideathon-ai-app.git](https://github.com/DudalaShrujana/ideathon-ai-app.git)
-cd ideathon-ai-app
-2. Install Dependencies  
-Bash
+git clone https://github.com/DudalaShrujana/startup-idea-advisor.git
+cd startup-idea-advisor
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-3. Run Locally  
-Bash
+
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=your-project-id
+
 streamlit run app.py
-4. Deploy to Google Cloud Run  
-Bash
-gcloud run deploy ideathon-ai-app \
-    --source . \
-    --region us-central1 \
-    --allow-unauthenticated
+```
+
+## Deploy to Cloud Run
+
+```bash
+gcloud services enable run.googleapis.com aiplatform.googleapis.com cloudbuild.googleapis.com
+
+gcloud run deploy startup-idea-advisor \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --max-instances 2 \
+  --set-env-vars GOOGLE_CLOUD_PROJECT=your-project-id
+```
+
+The Cloud Run service account needs the **Vertex AI User** role (`roles/aiplatform.user`). To save conversations, also enable Firestore, grant the **Cloud Datastore User** role, and add `SAVE_HISTORY=true` to the environment variables.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GOOGLE_CLOUD_PROJECT` | project from default credentials | GCP project used for Vertex AI |
+| `GOOGLE_CLOUD_LOCATION` | `us-central1` | Vertex AI region |
+| `SAVE_HISTORY` | `false` | Save conversations to Firestore |
+
+## Limitations
+
+- There is no user login. Anyone with the link can use the app, so the Vertex AI calls count against the project's quota and billing. Set a billing budget alert. Each message is capped at 4,000 characters and each conversation at 20 messages.
+- Saved conversations are keyed by a random session ID, not by a user account. They are not private per user.
+- The fact-check and personal-data scan are done by a language model. They can miss problems or flag correct statements, and they do not search the web or verify sources.
+- Email and phone masking uses simple patterns. It does not detect names, addresses or other identifiers.
+- Output quality has not been systematically evaluated, and there are no automated tests yet.
+
+## Planned improvements
+
+- Real authentication (Firebase Authentication or Identity-Aware Proxy) with per-user storage.
+- Automated tests and a CI workflow.
+- A small evaluation set to compare model output quality.
+- Streaming responses.

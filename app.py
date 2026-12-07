@@ -47,7 +47,16 @@ def get_client() -> genai.Client:
     if not project:
         import google.auth
 
-        _, project = google.auth.default()
+        try:
+            _, project = google.auth.default()
+        except Exception:
+            project = None
+    if not project:
+        raise RuntimeError(
+            "No Gemini API key found. Set GEMINI_API_KEY in the app's secrets "
+            "(Streamlit) or as an environment variable, or configure a Google "
+            "Cloud project for Vertex AI."
+        )
     return genai.Client(vertexai=True, project=project, location=LOCATION)
 
 

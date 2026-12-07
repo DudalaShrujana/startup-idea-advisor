@@ -2,7 +2,7 @@
 
 A Streamlit web app for developing a business idea with Gemini over several turns: explore strategy, analyse risks and draft a product roadmap. It runs on Google Cloud Run and calls Gemini through Vertex AI.
 
-Live demo: LIVE_URL_AFTER_DEPLOY
+Live demo: https://startup-idea-advisor.streamlit.app/
 
 ![Application screenshot](app-screenshot.png)
 

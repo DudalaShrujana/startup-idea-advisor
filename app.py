@@ -1,8 +1,9 @@
 """Startup Idea Advisor.
 
-A Streamlit app that lets a user discuss a business idea with Gemini
-(via Vertex AI) over several turns, optionally fact-check or scan the last
-answer, and export the conversation. Runs on Google Cloud Run.
+A Streamlit app that lets a user discuss a business idea with Gemini over
+several turns, optionally fact-check or scan the last answer, and export the
+conversation. Uses the Gemini Developer API when GEMINI_API_KEY is set,
+otherwise Vertex AI. Hosted on Streamlit Community Cloud.
 """
 
 import json
@@ -42,9 +43,6 @@ PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\s-]?){10,13}(?!\d)")
 @st.cache_resource
 def get_client() -> genai.Client:
     """Vertex AI client. Project is read from the environment or default credentials."""
-    api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
-    if api_key:
-        return genai.Client(api_key=api_key)
     project = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if not project:
         import google.auth
@@ -156,6 +154,10 @@ st.write(
     "Develop a business idea with Gemini: explore strategy, analyse risks and "
     "draft a roadmap. Answers are AI-generated and should be verified before "
     "you rely on them."
+)
+st.caption(
+    "Do not enter confidential or personal information. On the free Gemini API "
+    "tier, Google may use submitted content to improve its products."
 )
 
 for m in st.session_state.messages:

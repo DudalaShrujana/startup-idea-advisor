@@ -16,7 +16,7 @@ from google.genai import types
 
 st.set_page_config(page_title="Startup Idea Advisor", layout="centered")
 
-MODELS = ["gemini-2.5-flash", "gemini-2.5-pro"]
+MODELS = [m.strip() for m in os.environ.get("GEMINI_MODELS", "gemini-3.5-flash-lite").split(",") if m.strip()]
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
 MAX_PROMPT_CHARS = 4000
 MAX_USER_TURNS = 20
@@ -121,7 +121,13 @@ if "messages" not in st.session_state:
 
 # -------------------------------------------------------------- sidebar
 st.sidebar.header("Configuration")
-model_choice = st.sidebar.selectbox("Gemini model", MODELS)
+model_choice = (
+    st.sidebar.selectbox("Gemini model", MODELS)
+    if len(MODELS) > 1
+    else MODELS[0]
+)
+if len(MODELS) == 1:
+    st.sidebar.caption(f"Model: {model_choice}")
 mask_input = st.sidebar.checkbox(
     "Mask emails and phone numbers before sending",
     value=True,

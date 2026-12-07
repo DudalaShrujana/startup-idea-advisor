@@ -9,7 +9,7 @@ Live demo: LIVE_URL_AFTER_DEPLOY
 ## What it does
 
 - Multi-turn chat: each reply is generated from the full conversation so far, so follow-up questions work.
-- Model choice: `gemini-2.5-flash` (faster) or `gemini-2.5-pro` (better on complex reasoning).
+- Configurable model: uses `gemini-3.5-flash-lite` by default. Set `GEMINI_MODELS` (comma-separated) to offer a model selector or to switch models when Google retires one.
 - Prompt templates for growth strategy, risk assessment and product roadmap.
 - Optional masking of email addresses and phone numbers before a message is sent (regex-based).
 - On-demand checks of the last answer: a fact-check and a personal-data scan, both performed by Gemini.
@@ -20,7 +20,7 @@ Live demo: LIVE_URL_AFTER_DEPLOY
 
 ```
 Browser --> Streamlit app (Docker container on Cloud Run)
-                |-- google-genai SDK --> Vertex AI (Gemini 2.5 Flash / Pro)
+                |-- google-genai SDK --> Vertex AI (Gemini)
                 '-- firebase-admin   --> Cloud Firestore (only if SAVE_HISTORY=true)
 ```
 
@@ -72,6 +72,7 @@ The Cloud Run service account needs the **Vertex AI User** role (`roles/aiplatfo
 |---|---|---|
 | `GOOGLE_CLOUD_PROJECT` | project from default credentials | GCP project used for Vertex AI |
 | `GOOGLE_CLOUD_LOCATION` | `us-central1` | Vertex AI region |
+| `GEMINI_MODELS` | `gemini-3.5-flash-lite` | Comma-separated model names shown in the app |
 | `SAVE_HISTORY` | `false` | Save conversations to Firestore |
 
 ## Limitations

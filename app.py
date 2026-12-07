@@ -42,6 +42,9 @@ PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\s-]?){10,13}(?!\d)")
 @st.cache_resource
 def get_client() -> genai.Client:
     """Vertex AI client. Project is read from the environment or default credentials."""
+    api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
+    if api_key:
+        return genai.Client(api_key=api_key)
     project = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if not project:
         import google.auth

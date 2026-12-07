@@ -17,7 +17,7 @@ from google.genai import types
 
 st.set_page_config(page_title="Startup Idea Advisor", layout="centered")
 
-MODELS = [m.strip() for m in os.environ.get("GEMINI_MODELS", "gemini-3.5-flash-lite").split(",") if m.strip()]
+MODELS = [m.strip() for m in os.environ.get("GEMINI_MODELS", "gemini-2.5-flash").split(",") if m.strip()]
 LOCATION = os.environ.get("GOOGLE_CLOUD_LOCATION", "us-central1")
 MAX_PROMPT_CHARS = 4000
 MAX_USER_TURNS = 20
@@ -42,7 +42,17 @@ PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\s-]?){10,13}(?!\d)")
 
 @st.cache_resource
 def get_client() -> genai.Client:
-    """Vertex AI client. Project is read from the environment or default credentials."""
+    """Use Gemini Developer API if GEMINI_API_KEY is set, otherwise fall back to Vertex AI."""
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        try:
+            api_key = st.secrets.get("GEMINI_API_KEY")
+        except Exception:
+            api_key = None
+            
+    if api_key:
+        return genai.Client(api_key=api_key)
+
     project = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if not project:
         import google.auth
@@ -51,6 +61,7 @@ def get_client() -> genai.Client:
             _, project = google.auth.default()
         except Exception:
             project = None
+            
     if not project:
         raise RuntimeError(
             "No Gemini API key found. Set GEMINI_API_KEY in the app's secrets "
@@ -64,10 +75,11 @@ def get_client() -> genai.Client:
 def get_firestore():
     """Firestore client, created only when history saving is enabled."""
     import firebase_admin
-    from firebase_admin import firestore
+    from firebase_admin import credentials, firestore
 
     if not firebase_admin._apps:
-        firebase_admin.initialize_app()
+        cred = credentials.Certificate(dict(st.secrets["firebase"]))
+        firebase_admin.initialize_app(cred)
     return firestore.client()
 
 
@@ -199,7 +211,8 @@ if user_text:
                 except Exception as exc:
                     st.session_state.messages.pop()
                     st.error(f"The model request failed: {exc}")
-        if SAVE_HISTORY and st.session_state.messages[-1]["role"] == "model":
+                    
+        if SAVE_HISTORY and st.session_state.messages and st.session_state.messages[-1]["role"] == "model":
             try:
                 save_conversation(
                     st.session_state.session_id, model_choice, st.session_state.messages

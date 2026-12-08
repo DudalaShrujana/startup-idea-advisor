@@ -42,14 +42,14 @@ PHONE_RE = re.compile(r"(?<!\d)(?:\+?\d[\s-]?){10,13}(?!\d)")
 
 @st.cache_resource
 def get_client() -> genai.Client:
-    """Use Gemini Developer API if GEMINI_API_KEY is set, otherwise fall back to Vertex AI."""
+    """Use Gemini Developer API if GEMINI_API_KEY is set, otherwise Vertex AI."""
     api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key:
         try:
             api_key = st.secrets.get("GEMINI_API_KEY")
         except Exception:
             api_key = None
-            
+
     if api_key:
         return genai.Client(api_key=api_key)
 
@@ -57,18 +57,10 @@ def get_client() -> genai.Client:
     if not project:
         import google.auth
 
-        try:
-            _, project = google.auth.default()
-        except Exception:
-            project = None
-            
-    if not project:
-        raise RuntimeError(
-            "No Gemini API key found. Set GEMINI_API_KEY in the app's secrets "
-            "(Streamlit) or as an environment variable, or configure a Google "
-            "Cloud project for Vertex AI."
-        )
+        _, project = google.auth.default()
     return genai.Client(vertexai=True, project=project, location=LOCATION)
+
+
 
 
 @st.cache_resource
